@@ -1,0 +1,212 @@
+% !TeX program  = xelatex
+% !TeX encoding = UTF-8
+% !TeX root     = main.tex
+\documentclass[aspectratio=169]{beamer}
+
+% Настройка XeLaTeX для русского языка
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setmainlanguage{russian}
+\setotherlanguage{english}
+
+% Указываем шрифты с поддержкой кириллицы
+\setmainfont{CMU Serif}
+\setsansfont{CMU Sans Serif}
+\setmonofont{CMU Typewriter Text}
+
+% Тема оформления
+\usetheme{Madrid}
+\usecolortheme{whale}
+
+% Убираем навигационные символы
+\setbeamertemplate{navigation symbols}{}
+
+% Убираем заголовок из нижней строки
+\setbeamertemplate{footline}{
+	\leavevmode%
+	\hbox{%
+		\begin{beamercolorbox}[wd=.5\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+			\usebeamerfont{author in head/foot}\insertshortauthor\hspace*{2em}\insertshortinstitute
+		\end{beamercolorbox}%
+		\begin{beamercolorbox}[wd=.5\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+			\usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{2em}
+			\insertframenumber{} / \inserttotalframenumber\hspace*{2ex}
+	\end{beamercolorbox}}%
+	\vskip0pt%
+}
+
+% Информация о презентации
+\title{Оптимизация синхронизации данных в реальном времени в микросервисах}
+\subtitle{с использованием реактивных паттернов проектирования}
+\author{Верхотуров В.В.}
+\institute{РТУ МИРЭА}
+\date{2025}
+
+\begin{document}
+	
+	% Титульный слайд
+	\begin{frame}
+		\titlepage
+	\end{frame}
+	
+	% Содержание
+	\begin{frame}{Содержание}
+		\tableofcontents
+	\end{frame}
+	
+	% Раздел 1
+	\section{Проблематика}
+	
+	\begin{frame}{Проблематика и контекст}
+		\begin{itemize}
+			\item Микросервисная архитектура — независимое масштабирование и быстрая разработка
+			\item Каждый сервис управляет \textbf{собственной базой данных}
+			\item Проблема: поддержка согласованности данных между сервисами
+		\end{itemize}
+		
+		\vspace{1em}
+		
+		\textbf{Традиционные подходы и их недостатки:}
+		\begin{itemize}
+			\item Синхронные вызовы (REST API) → плотная связанность, каскадные сбои
+			\item Распределённые транзакции → ограничения масштабируемости
+			\item Асинхронные методы → временные несогласованности
+		\end{itemize}
+	\end{frame}
+	
+	% Раздел 2
+	\section{Реактивные паттерны}
+	
+	\begin{frame}{Решение: реактивные паттерны проектирования}
+		\textbf{Основные принципы:}
+		\begin{itemize}
+			\item Асинхронная коммуникация
+			\item Управляемые событиями потоки данных
+			\item Неблокирующие механизмы обратного давления
+			\item Модель итоговой согласованности (eventual consistency)
+		\end{itemize}
+		
+		\vspace{1em}
+		
+		\textbf{Ключевые паттерны:}
+		\begin{enumerate}
+			\item Event Sourcing + Command Query Responsibility Segregation (CQRS)
+			\item Архитектура Публикация/Подписка
+			\item Паттерн Сага
+			\item Паттерн Outbox
+		\end{enumerate}
+	\end{frame}
+	
+	\begin{frame}{Event Sourcing и CQRS}
+		\textbf{Event Sourcing:}
+		\begin{itemize}
+			\item Каждое изменение сохраняется как неизменяемое событие
+			\item Возможность восстановления состояния из журнала событий
+			\item Журнал аудита для отладки и compliance
+		\end{itemize}
+		
+		\vspace{1em}
+		
+		\textbf{CQRS (Command Query Responsibility Segregation):}
+		\begin{itemize}
+			\item Разделение операций записи (команды) и чтения (запросы)
+			\item Независимая оптимизация каждой модели
+			\item Облегчённое восстановление при сбоях
+		\end{itemize}
+	\end{frame}
+	
+	\begin{frame}{Управляемая событиями архитектура}
+		\textbf{Компоненты:}
+		\begin{itemize}
+			\item Брокер сообщений (Apache Kafka) — центральная шина событий
+			\item Модель Публикация/Подписка для развязки сервисов
+			\item Захват изменений данных (CDC) — например, Debezium
+		\end{itemize}
+		
+		\vspace{1em}
+		
+		\textbf{Преимущества:}
+		\begin{itemize}
+			\item Развязка производителей и потребителей
+			\item Обновления распространяются без прямых вызовов
+			\item Масштабируемость и отказоустойчивость
+		\end{itemize}
+	\end{frame}
+	
+	\begin{frame}{Паттерн Сага}
+		\textbf{Назначение:} координация распределённых транзакций
+		
+		\vspace{0.5em}
+		
+		\textbf{Механизм работы:}
+		\begin{itemize}
+			\item Последовательность локальных транзакций
+			\item Компенсирующие действия для отката при сбое
+			\item События запускаются на каждом шаге
+		\end{itemize}
+		
+		\vspace{1em}
+		
+		\textbf{Результат:}
+		\begin{itemize}
+			\item Итоговая согласованность без двухфазного коммита
+			\item Отсутствие блокировок ресурсов
+			\item Высокая производительность
+		\end{itemize}
+	\end{frame}
+	
+	\begin{frame}{Паттерн Outbox}
+		\textbf{Проблема:} надёжная доставка событий при сбоях
+		
+		\vspace{0.5em}
+		
+		\textbf{Решение:}
+		\begin{enumerate}
+			\item Сервис обновляет локальную БД
+			\item В той же транзакции записывает событие в таблицу Outbox
+			\item Асинхронный процесс читает из Outbox
+			\item Публикует событие в брокер сообщений
+		\end{enumerate}
+		
+		\vspace{1em}
+		
+		\textbf{Гарантия:} ни одно обновление не будет потеряно
+	\end{frame}
+	
+	% Раздел 3
+	\section{Выводы}
+	
+	\begin{frame}{Выводы}
+		Реактивные паттерны проектирования позволяют:
+		
+		\vspace{0.5em}
+		
+		\begin{itemize}
+			\item \textbf{Масштабируемость} — независимое масштабирование компонентов
+			\item \textbf{Отказоустойчивость} — изоляция сбоев, восстановление из событий
+			\item \textbf{Развязка} — минимизация зависимостей между сервисами
+			\item \textbf{Согласованность} — итоговая согласованность данных
+		\end{itemize}
+		
+		\vspace{1em}
+		
+		\textbf{Рекомендуемый стек:}
+		\begin{itemize}
+			\item Apache Kafka — брокер сообщений
+			\item Debezium — захват изменений данных
+			\item Event Sourcing + CQRS — модель данных
+			\item Saga + Outbox — управление транзакциями
+		\end{itemize}
+	\end{frame}
+	
+	\begin{frame}
+		\centering
+		\Huge Спасибо за внимание!
+		
+		\vspace{2em}
+		
+		\normalsize
+		\texttt{verhoturov.v9@rwb.ru}
+	\end{frame}
+	
+\end{document}
